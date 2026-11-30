@@ -7,22 +7,10 @@
 
 	let submitting = $state<string | null>(null);
 
-	// Live search box + sort mirroring the server, but with one adjustment: the
-	// sort dropdown always carries a value, so on a fresh browse load it starts at
-	// Artist A–Z and would be submitted with the first search, forcing A–Z on a
-	// new query. So when the typed term diverges from the last submitted query,
-	// snap back to Best Match; only a query kept identical (a dropdown change)
-	// lets the user's sort win.
-	let prevQuery = $state(data.query);
-	let queryInput = $state(data.query);
+	// Best Match is the server default for both browsing and searching; the
+	// dropdown reflects the current server-chosen sort so an explicit choice is
+	// preserved, while a fresh load always lands on Best Match.
 	let activeSort = $state(data.sort);
-
-	$effect(() => {
-		if (queryInput !== prevQuery) {
-			activeSort = queryInput.length > 0 ? 'relevance' : 'artist';
-			prevQuery = queryInput;
-		}
-	});
 </script>
 
 <svelte:head>
@@ -41,7 +29,7 @@
 		<input
 			type="search"
 			name="q"
-			bind:value={queryInput}
+			value={data.query}
 			placeholder="Search by song title or artist…"
 			class="flex-1 rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
 		/>
