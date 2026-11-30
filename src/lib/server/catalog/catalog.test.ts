@@ -93,6 +93,35 @@ describe('searchSongs', () => {
 		expect(searchSongs(db, 'dancign queen')[0]?.title).toBe('Dancing Queen');
 	});
 
+	it('keeps every query token in the LIKE fallback when FTS is unavailable', () => {
+		// Emulate the production failure where song_fts is missing so collection
+		// falls back to indexed substring matches. With OR-ed tokens, common words
+		// ("john", "lennon") flood the 300-row candidate window and can exclude the
+		// true multi-token matches entirely.
+		db.$client.prepare('DROP TRIGGER IF EXISTS song_fts_ai').run();
+		db.$client.prepare('DROP TRIGGER IF EXISTS song_fts_ad').run();
+		db.$client.prepare('DROP TRIGGER IF EXISTS song_fts_au').run();
+		db.$client.prepare('DROP TABLE IF EXISTS song_fts').run();
+
+		// Fill the catalog with many songs whose artist contains "john" (but not
+		// "lennon") so a single-LIKE query would return far more than 300 rows.
+		const filler = Array.from({ length: 320 }, (_, i) => ({
+			title: `Song ${i}`,
+			artist: `Johnny Pseudonym ${i}`
+		}));
+		// Insert the real matches last so they carry the highest rowids and fall
+		// outside the first-300 truncation window of the previously OR-ed query.
+		const jl = [
+			{ title: 'Imagine', artist: 'John Lennon' },
+			{ title: 'Jealous Guy', artist: 'John Lennon' }
+		];
+		ingestCatalog(db, [...filler, ...jl]);
+
+		const results = searchSongs(db, 'john lennon');
+		expect(results).toContainEqual(expect.objectContaining({ title: 'Imagine' }));
+		expect(results[0]?.artist).toBe('John Lennon');
+	});
+
 	it('sorts matches by artist or song title', () => {
 		expect(searchSongs(db, 'queen', { sort: 'artist' }).map((row) => row.title)).toEqual([
 			'Dancing Queen',

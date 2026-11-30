@@ -1,4 +1,4 @@
-import { eq, inArray, like, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { song, type Song } from '../db/schema';
 import type { AppDatabase } from '../db/client';
 import { buildFtsQuery, normalizeText } from './normalize';
@@ -115,15 +115,18 @@ function collectCandidates(db: AppDatabase, query: string, normalized: string): 
 
 	const tokens = normalized.split(' ').filter(Boolean).slice(0, MAX_TOKENS);
 	if (tokens.length > 0) {
-		const conditions = tokens.flatMap((token) => {
+		// Every token must match somewhere (title OR artist). OR-ing the tokens
+		// would flood the candidate set — with common names like "john lennon"
+		// the 300-row truncation can exclude the exact matches entirely.
+		const conditions = tokens.map((token) => {
 			const pattern = `%${token}%`;
-			return [like(song.normalizedTitle, pattern), like(song.normalizedArtist, pattern)];
+			return or(like(song.normalizedTitle, pattern), like(song.normalizedArtist, pattern));
 		});
 
 		const rows = db
 			.select()
 			.from(song)
-			.where(or(...conditions))
+			.where(and(...conditions))
 			.limit(CANDIDATE_LIMIT)
 			.all();
 		for (const entity of rows) found.set(entity.id, entity);
