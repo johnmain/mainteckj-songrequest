@@ -6,6 +6,23 @@
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	let submitting = $state<string | null>(null);
+
+	// Live search box + sort mirroring the server, but with one adjustment: the
+	// sort dropdown always carries a value, so on a fresh browse load it starts at
+	// Artist A–Z and would be submitted with the first search, forcing A–Z on a
+	// new query. So when the typed term diverges from the last submitted query,
+	// snap back to Best Match; only a query kept identical (a dropdown change)
+	// lets the user's sort win.
+	let prevQuery = $state(data.query);
+	let queryInput = $state(data.query);
+	let activeSort = $state(data.sort);
+
+	$effect(() => {
+		if (queryInput !== prevQuery) {
+			activeSort = queryInput.length > 0 ? 'relevance' : 'artist';
+			prevQuery = queryInput;
+		}
+	});
 </script>
 
 <svelte:head>
@@ -24,21 +41,20 @@
 		<input
 			type="search"
 			name="q"
-			value={data.query}
+			bind:value={queryInput}
 			placeholder="Search by song title or artist…"
 			class="flex-1 rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-3 text-white placeholder:text-neutral-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
 		/>
 		<select
 			name="sort"
+			bind:value={activeSort}
 			aria-label="Sort results"
 			onchange={(event) => event.currentTarget.form?.requestSubmit()}
 			class="rounded-lg border border-neutral-700 bg-neutral-800 px-3 py-3 text-sm text-neutral-100 focus:border-blue-500 focus:outline-none"
 		>
-			{#if data.query}
-				<option value="relevance" selected={data.sort === 'relevance'}>Best match</option>
-			{/if}
-			<option value="artist" selected={data.sort === 'artist'}>Artist A–Z</option>
-			<option value="title" selected={data.sort === 'title'}>Song A–Z</option>
+			<option value="relevance">Best match</option>
+			<option value="artist">Artist A–Z</option>
+			<option value="title">Song A–Z</option>
 		</select>
 		<button
 			type="submit"
