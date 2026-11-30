@@ -58,22 +58,20 @@
 		</p>
 	{/if}
 
-	<p class="text-sm text-neutral-400">
-		{#if data.query}
+	{#if data.query}
+		<p class="text-sm text-neutral-400">
 			Results for <span class="font-semibold text-neutral-200">“{data.query}”</span>
-		{:else}
-			Browse the library — start typing to narrow it down.
-		{/if}
-	</p>
+		</p>
+	{/if}
 
 	{#if data.results.length === 0}
-		<p class="rounded-lg border border-neutral-800 bg-neutral-800/50 p-6 text-sm text-neutral-400">
-			{#if data.query}
+		{#if data.query}
+			<p
+				class="rounded-lg border border-neutral-800 bg-neutral-800/50 p-6 text-sm text-neutral-400"
+			>
 				No songs matched “{data.query}”. Try a different spelling or a shorter search.
-			{:else}
-				The catalog is empty. Import a song list to get started.
-			{/if}
-		</p>
+			</p>
+		{/if}
 	{:else}
 		<ul class="space-y-2">
 			{#each data.results as song (song.id)}
